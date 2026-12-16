@@ -250,6 +250,13 @@ body{
   background:var(--taraf-gold-pale);
   color:var(--accent-dark);
 }
+.alert-badge{
+  font-size:10px;font-weight:700;padding:2px 8px;
+  border-radius:5px;
+  background:rgba(180,50,50,.12);
+  color:#c0392b;
+  border:.5px solid rgba(180,50,50,.25);
+}
 .unit-right{
   display:flex;align-items:center;gap:12px;
 }
@@ -857,6 +864,16 @@ function renderUnits(){
           <div class="unit-meta">
             <span class="unit-type-tag">${u.type}</span>
             ${rank ? `<span class="rank-badge">#${rank} في البحث</span>` : ''}
+            ${p ? (()=>{
+              const c = p.components||{};
+              const missing = [];
+              if((c.chat||0)<20)         missing.push('رد');
+              if((c.photos||0)<10)       missing.push('صور');
+              if((c.license||0)<50)      missing.push('تصريح');
+              if((c.instructions||0)<30) missing.push('تعليمات');
+              if((c.discount||0)<10)     missing.push('خصم');
+              return missing.length ? `<span class="alert-badge">⚠ ${missing.join(' · ')}</span>` : '';
+            })() : ''}
           </div>
         </div>
         <div class="unit-right">
