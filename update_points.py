@@ -58,9 +58,9 @@ def classify_units(units_data):
     return kharj, majma
 
 
-def fetch_rankings(units_data):
-    today    = (datetime.now() + timedelta(days=5)).strftime("%Y-%m-%d")
-    tomorrow = (datetime.now() + timedelta(days=6)).strftime("%Y-%m-%d")
+def fetch_rankings_for(units_data, offset_days):
+    checkin  = (datetime.now() + timedelta(days=offset_days)).strftime("%Y-%m-%d")
+    checkout = (datetime.now() + timedelta(days=offset_days+1)).strftime("%Y-%m-%d")
     rankings = {}
 
     kharj_ids, majma_ids = classify_units(units_data)
@@ -69,10 +69,9 @@ def fetch_rankings(units_data):
     for city_key, cfg in CITIES.items():
         target_units = city_units[city_key]
         cid = cfg["city_id"]
-        print(f"  ترتيب - {city_key} (city_id={cid})...")
 
         base = (f"https://msapi.gathern.co/search/api/v1/search-units"
-                f"?city_id[]={cid}&city={cid}&check_in={today}&check_out={tomorrow}"
+                f"?city_id[]={cid}&city={cid}&check_in={checkin}&check_out={checkout}"
                 f"&orderby=points&lang=ar&per_page=24&page=")
 
         all_ids = []
@@ -97,13 +96,21 @@ def fetch_rankings(units_data):
             if uid in all_ids:
                 city_rankings[uid] = all_ids.index(uid) + 1
 
-        print(f"    النتيجة: {len(city_rankings)}/{len(target_units)} وحدة ظهرت من {len(all_ids)}")
         rankings[city_key] = city_rankings
+        print(f"    {city_key} (+{offset_days}d): {len(city_rankings)}/{len(target_units)} من {len(all_ids)}")
 
     return rankings
 
 
-def update_html(units_data, rankings):
+def fetch_rankings(units_data):
+    print("  ترتيب اليوم...")
+    today_rank = fetch_rankings_for(units_data, 0)
+    print("  ترتيب بعد 5 أيام...")
+    future_rank = fetch_rankings_for(units_data, 5)
+    return today_rank, future_rank
+
+
+def update_html(units_data, today_rank, future_rank):
     with open("index.html") as f:
         html = f.read()
 
@@ -111,13 +118,22 @@ def update_html(units_data, rankings):
     html = re.sub(r'const EMBEDDED_DATA = \[.*?\];',
                   f'const EMBEDDED_DATA = {new_units};', html, flags=re.DOTALL)
 
-    new_rank = json.dumps(rankings, ensure_ascii=False)
-    if 'const EMBEDDED_RANK' in html:
+    r_today  = json.dumps(today_rank,  ensure_ascii=False)
+    r_future = json.dumps(future_rank, ensure_ascii=False)
+
+    if 'const EMBEDDED_RANK_TODAY' in html:
+        html = re.sub(r'const EMBEDDED_RANK_TODAY = \{.*?\};',
+                      f'const EMBEDDED_RANK_TODAY = {r_today};', html, flags=re.DOTALL)
+        html = re.sub(r'const EMBEDDED_RANK_FUTURE = \{.*?\};',
+                      f'const EMBEDDED_RANK_FUTURE = {r_future};', html, flags=re.DOTALL)
+    elif 'const EMBEDDED_RANK' in html:
+        # migrate old single EMBEDDED_RANK
         html = re.sub(r'const EMBEDDED_RANK = \{.*?\};',
-                      f'const EMBEDDED_RANK = {new_rank};', html, flags=re.DOTALL)
+                      f'const EMBEDDED_RANK_TODAY = {r_today};\nconst EMBEDDED_RANK_FUTURE = {r_future};',
+                      html, flags=re.DOTALL)
     else:
         html = html.replace('const EMBEDDED_DATA',
-                            f'const EMBEDDED_RANK = {new_rank};\nconst EMBEDDED_DATA')
+                            f'const EMBEDDED_RANK_TODAY = {r_today};\nconst EMBEDDED_RANK_FUTURE = {r_future};\nconst EMBEDDED_DATA')
 
     old_switch = """function switchCity(city, btn){
   document.querySelectorAll('.city-btn').forEach(b=>b.classList.remove('active'));
@@ -158,8 +174,8 @@ if __name__ == "__main__":
     print(f"المجموع: {len(units)} وحدة\n")
 
     print("جاري جلب ترتيب البحث...")
-    rankings = fetch_rankings(units)
+    today_rank, future_rank = fetch_rankings(units)
 
     print("\nجاري تحديث index.html...")
-    update_html(units, rankings)
+    update_html(units, today_rank, future_rank)
     print(f"تم التحديث ✓ ({datetime.now().strftime('%Y-%m-%d %H:%M')})")
