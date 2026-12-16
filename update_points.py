@@ -55,8 +55,8 @@ def fetch_points():
 
 
 def fetch_rankings():
-    today    = datetime.now().strftime("%Y-%m-%d")
-    tomorrow = (datetime.now() + timedelta(days=1)).strftime("%Y-%m-%d")
+    today    = (datetime.now() + timedelta(days=5)).strftime("%Y-%m-%d")
+    tomorrow = (datetime.now() + timedelta(days=6)).strftime("%Y-%m-%d")
     rankings = {}
 
     for city_key, cfg in CITIES.items():
