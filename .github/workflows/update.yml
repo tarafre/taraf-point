@@ -1,0 +1,28 @@
+name: Update Points Data
+
+on:
+  schedule:
+    - cron: '0 * * * *'  # كل ساعة
+  workflow_dispatch:       # تشغيل يدوي
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Update data
+        env:
+          GB_TOKEN: ${{ secrets.GB_TOKEN }}
+        run: python3 update_points.py "$GB_TOKEN"
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git diff --cached --quiet || git commit -m "تحديث بيانات النقاط - $(date '+%Y-%m-%d %H:%M')"
+          git push
