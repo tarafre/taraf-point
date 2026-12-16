@@ -886,9 +886,12 @@ function renderUnits(){
             ${p ? (()=>{
               const c = p.components||{};
               const missing = [];
+              if((c.reviews||0)<18)      missing.push('تقييمات');
               if((c.chat||0)<20)         missing.push('رد');
               if((c.photos||0)<10)       missing.push('صور');
+              if((c.videos||0)<10)       missing.push('فيديو');
               if((c.license||0)<50)      missing.push('تصريح');
+              if((c.availability||0)<15) missing.push('إتاحة');
               if((c.instructions||0)<30) missing.push('تعليمات');
               if((c.discount||0)<10)     missing.push('خصم');
               return missing.length ? `<span class="alert-badge">⚠ ${missing.join(' · ')}</span>` : '';
