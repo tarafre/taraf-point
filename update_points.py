@@ -28,15 +28,6 @@ CITIES = {
     "majma": {"city_id": "24"},
 }
 
-UNITS_KHARJ = [
-    "171611","172254","171836","171835","177492","171614","171612","172253","172252","172251",
-    "172250","172249","172248","172247","172246","172245","172244","172243","172242","172241",
-    "242428","241890","242505","243973","246124","244988","246125","246126","244986","244987",
-    "248059","248060","248057","248058","244985"
-]
-UNITS_MAJMA = ["273895","274140","274141","274142","274143","274144"]
-
-
 def fetch_points():
     BASE = "https://msapi.gathern.co/search/api/v1/hosts/units/points?sort_by=total_points&sort_order=desc&per_page=20"
     all_units = []
@@ -54,13 +45,29 @@ def fetch_points():
     return all_units
 
 
-def fetch_rankings():
+def classify_units(units_data):
+    """تصنيف الوحدات حسب المدينة بناءً على اسمها"""
+    kharj, majma = [], []
+    for u in units_data:
+        uid = str(u['unitId'])
+        name = u.get('unitName', '')
+        if 'مجمعة' in name or 'MJ' in name:
+            majma.append(uid)
+        else:
+            kharj.append(uid)
+    return kharj, majma
+
+
+def fetch_rankings(units_data):
     today    = (datetime.now() + timedelta(days=5)).strftime("%Y-%m-%d")
     tomorrow = (datetime.now() + timedelta(days=6)).strftime("%Y-%m-%d")
     rankings = {}
 
+    kharj_ids, majma_ids = classify_units(units_data)
+    city_units = {"kharj": kharj_ids, "majma": majma_ids}
+
     for city_key, cfg in CITIES.items():
-        target_units = UNITS_KHARJ if city_key == "kharj" else UNITS_MAJMA
+        target_units = city_units[city_key]
         cid = cfg["city_id"]
         print(f"  ترتيب - {city_key} (city_id={cid})...")
 
@@ -151,7 +158,7 @@ if __name__ == "__main__":
     print(f"المجموع: {len(units)} وحدة\n")
 
     print("جاري جلب ترتيب البحث...")
-    rankings = fetch_rankings()
+    rankings = fetch_rankings(units)
 
     print("\nجاري تحديث index.html...")
     update_html(units, rankings)
